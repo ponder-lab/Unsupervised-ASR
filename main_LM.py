@@ -63,6 +63,8 @@ def train(Model):
     progress = 0
 
     for global_step, batch in enumerate(tfdata_train):
+        if global_step == args.num_steps:
+            break
         x, y = batch[:, :-1], batch[:, 1:]
 
         run_model_time = time()
