@@ -1,0 +1,9 @@
+tensorflow==2.9.3
+numpy<1.24
+scipy
+pyyaml
+tqdm
+nltk
+editdistance
+python_speech_features
+soundfile
