@@ -7,3 +7,5 @@ nltk
 editdistance
 python_speech_features
 soundfile
+kaldiio
+sentencepiece
