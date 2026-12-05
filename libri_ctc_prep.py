@@ -9,7 +9,10 @@ writes the configs they run with. Run by setup.sh, from the project root, as <py
   libri_en_de.yaml, libri_ctc.yaml   configs/libri/libri_resconv_gru.yaml and
                          configs/aishell/aishell_CTC.yaml with these paths, unspliced 13-dim features
                          (contexts 0, downsample 1, no deltas), subword units, evaluation, decoding and a
-                         checkpoint every 50 steps, and num_steps 100 (shipped: never stops)
+                         checkpoint every 50 steps, and num_steps 100 (shipped: never stops).
+                         libri_ctc.yaml also halves num_batch_tokens to 10000: its unspliced frames
+                         are longer than the shipped config's 3x-downsampled ones, and at 20000
+                         main_CTC.py ran the GPU out of memory
   tfdata/<set>           TFRecords from the subject's own TFData.split_save
 Idempotent: an existing output is kept.
 """
@@ -74,7 +77,8 @@ if not os.path.exists(ctc):
     rest = "data:" + open("configs/aishell/aishell_CTC.yaml").read().split("\ndata:", 1)[1]
     for a, b in [("left_context: 3", "left_context: 0"), ("right_context: 3", "right_context: 0"),
                  ("downsample: 2", "downsample: 1"), ("add_delta: True", "add_delta: False"),
-                 ("unit: phone", "unit: subword"), ("dev_step: 200\ndecode_step: 200\nsave_step: 200\n", steps)]:
+                 ("unit: phone", "unit: subword"), ("dev_step: 200\ndecode_step: 200\nsave_step: 200\n", steps),
+                 ("num_batch_tokens: 20000", "num_batch_tokens: 10000")]:
         assert a in rest, a
         rest = rest.replace(a, b)
     dirs = "".join([
