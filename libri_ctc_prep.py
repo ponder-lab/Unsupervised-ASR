@@ -92,6 +92,7 @@ from utils.tools import TFData
 for part in (args.dirs.train, args.dirs.dev):
     if (part.tfdata / "tfdata.info").exists():
         continue
+    part.tfdata.mkdir(parents=True, exist_ok=True)   # split_save writes into it, and does not create it
     ds = ASR_align_ArkDataSet(scp_file=part.scp, trans_file=part.trans, align_file=None, feat_len_file=None,
                               args=args, _shuffle=False, transform=False)
     TFData(dataset=ds, dir_save=part.tfdata, args=args).split_save()
