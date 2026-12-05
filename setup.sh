@@ -65,6 +65,6 @@ if [[ -s $LIBRI_DIR/dev-clean.tar.gz && -s $LIBRI_DIR/test-clean.tar.gz ]]; then
 		[[ -d $LIBRI_DIR/LibriSpeech/$split ]] || tar -xzf "$LIBRI_DIR/$split.tar.gz" -C "$LIBRI_DIR"
 	done
 	u=$LIBRI_DIR/uasr
-	[[ -s $u/tfdata/test-clean/tfdata.info && -s $u/tfdata/dev-clean-300/tfdata.info && -s $u/libri_en_de.yaml && -s $u/libri_ctc.yaml ]] \
+	[[ -s $u/tfdata/test-clean/tfdata.info && -s $u/tfdata/dev-clean-300/tfdata.info && -s $u/libri_en_de.yaml && -s $u/libri_ctc.yaml ]] && grep -qx "num_steps: 300" $u/libri_ctc.yaml \
 		|| "$PYTHON" libri_ctc_prep.py "$LIBRI_DIR"
 fi

@@ -63,6 +63,10 @@ for split in ("dev-clean", "test-clean"):
 # get_logits_len on every training batch, so on all 2,703 utterances new batch shapes kept appearing for
 # over 1,200 steps, and no short bound kept its trace count; on a subset they recur within an epoch.
 SUBSET = 300
+# Its bound: get_logits_len's no-signature trace count on the subset was 162, 169 and 175 at 100, 300 and
+# 600 steps (the extra shapes are leftover batches, which vary with each epoch's shuffle), so a longer
+# run can add a few more; 300 steps is within 4% of 600.
+CTC_STEPS = 300
 sub = f"dev-clean-{SUBSET}"
 for kind in ("feats.{}.scp", "{}.trans", "{}.wav.scp"):
     out = f"{D}/{kind.format(sub)}"
@@ -85,11 +89,12 @@ if not os.path.exists(en_de):
     assert "/mnt/" not in t.split("# checkpoint")[0] and "num_steps: 100" in t
     open(en_de, "w").write(t)
 ctc = f"{D}/libri_ctc.yaml"
-if not os.path.exists(ctc):
+if not os.path.exists(ctc) or f"\nnum_steps: {CTC_STEPS}\n" not in open(ctc).read():
     rest = "data:" + open("configs/aishell/aishell_CTC.yaml").read().split("\ndata:", 1)[1]
     for a, b in [("left_context: 3", "left_context: 0"), ("right_context: 3", "right_context: 0"),
                  ("downsample: 2", "downsample: 1"), ("add_delta: True", "add_delta: False"),
-                 ("unit: phone", "unit: subword"), ("dev_step: 200\ndecode_step: 200\nsave_step: 200\n", steps),
+                 ("unit: phone", "unit: subword"),
+                 ("dev_step: 200\ndecode_step: 200\nsave_step: 200\n", steps.replace("num_steps: 100", f"num_steps: {CTC_STEPS}")),
                  ("num_batch_tokens: 20000", "num_batch_tokens: 10000")]:
         assert a in rest, a
         rest = rest.replace(a, b)
