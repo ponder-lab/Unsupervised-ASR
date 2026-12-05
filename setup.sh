@@ -64,5 +64,7 @@ if [[ -s $LIBRI_DIR/dev-clean.tar.gz && -s $LIBRI_DIR/test-clean.tar.gz ]]; then
 	for split in dev-clean test-clean; do
 		[[ -d $LIBRI_DIR/LibriSpeech/$split ]] || tar -xzf "$LIBRI_DIR/$split.tar.gz" -C "$LIBRI_DIR"
 	done
-	[[ -s $LIBRI_DIR/uasr/tfdata/test-clean/tfdata.info ]] || "$PYTHON" libri_ctc_prep.py "$LIBRI_DIR"
+	u=$LIBRI_DIR/uasr
+	[[ -s $u/tfdata/test-clean/tfdata.info && -s $u/libri_en_de.yaml && -s $u/libri_ctc.yaml ]] \
+		|| "$PYTHON" libri_ctc_prep.py "$LIBRI_DIR"
 fi
