@@ -1,7 +1,7 @@
 #!/bin/bash
 #
-# Prepares Penn Treebank for main_LM.py and writes the config it runs with. Run from the project root
-# ($PYTHON may name the interpreter to use).
+# Prepares Penn Treebank for main_LM.py, and LibriSpeech for main_En_De.py and main_CTC.py (below), and
+# writes the configs they run with. Run from the project root ($PYTHON may name the interpreter to use).
 #
 # Input: Mikolov's simple-examples.tgz (the Penn Treebank text main_LM.py's configs/ptb_lm.yaml names)
 # in $PTB_DIR.
@@ -54,3 +54,15 @@ if [[ ! -s $PTB_DIR/ptb_lm.yaml ]]; then
 fi
 
 mkdir -p exps
+
+# main_En_De.py and main_CTC.py run on LibriSpeech dev-clean (training) and test-clean (evaluation), from
+# the librispeech asset in $LIBRI_DIR, when it is placed (main_LM.py's runs do not have it):
+# libri_ctc_prep.py writes their features, subword transcripts, wav lists, TFRecords and bounded
+# configs under $LIBRI_DIR/uasr (see its docstring).
+LIBRI_DIR="${LIBRI_DIR:-$HOME/.cache/python-subjects/assets/librispeech}"
+if [[ -s $LIBRI_DIR/dev-clean.tar.gz && -s $LIBRI_DIR/test-clean.tar.gz ]]; then
+	for split in dev-clean test-clean; do
+		[[ -d $LIBRI_DIR/LibriSpeech/$split ]] || tar -xzf "$LIBRI_DIR/$split.tar.gz" -C "$LIBRI_DIR"
+	done
+	[[ -s $LIBRI_DIR/uasr/tfdata/test-clean/tfdata.info ]] || "$PYTHON" libri_ctc_prep.py "$LIBRI_DIR"
+fi
