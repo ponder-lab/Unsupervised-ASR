@@ -59,6 +59,18 @@ for split in ("dev-clean", "test-clean"):
             for u, flac, _ in utts(split):
                 f.write(f"{u} {flac}\n")
 
+# main_CTC.py trains on a SUBSET of dev-clean, its first SUBSET utterances in sorted order: it calls
+# get_logits_len on every training batch, so on all 2,703 utterances new batch shapes kept appearing for
+# over 1,200 steps, and no short bound kept its trace count; on a subset they recur within an epoch.
+SUBSET = 300
+sub = f"dev-clean-{SUBSET}"
+for kind in ("feats.{}.scp", "{}.trans", "{}.wav.scp"):
+    out = f"{D}/{kind.format(sub)}"
+    if not os.path.exists(out):
+        lines = open(f"{D}/{kind.format('dev-clean')}").readlines()[:SUBSET]
+        open(out + ".tmp", "w").writelines(lines)
+        os.replace(out + ".tmp", out)
+
 steps = "dev_step: 50\ndecode_step: 50\nsave_step: 50\nnum_steps: 100\n"
 en_de = f"{D}/libri_en_de.yaml"
 if not os.path.exists(en_de):
@@ -83,7 +95,7 @@ if not os.path.exists(ctc):
         rest = rest.replace(a, b)
     dirs = "".join([
         "dirs:\n    exp: libri\n",
-        f"    train:\n        trans: {D}/dev-clean.trans\n        wav_scp: {D}/dev-clean.wav.scp\n        tfdata: {D}/tfdata/dev-clean\n",
+        f"    train:\n        trans: {D}/{sub}.trans\n        wav_scp: {D}/{sub}.wav.scp\n        tfdata: {D}/tfdata/{sub}\n",
         f"    dev:\n        trans: {D}/test-clean.trans\n        wav_scp: {D}/test-clean.wav.scp\n        tfdata: {D}/tfdata/test-clean\n",
         f"    test:\n        trans: {D}/test-clean.trans\n    type: csv\n    vocab: {D}/subword.vocab\n\n"])
     open(ctc, "w").write(dirs + rest)
@@ -93,7 +105,9 @@ sys.path.insert(0, os.getcwd())
 from utils.arguments import args
 from utils.dataset import ASR_align_ArkDataSet
 from utils.tools import TFData
-for part in (args.dirs.train, args.dirs.dev):
+from utils.arguments import AttrDict
+subset_part = AttrDict(scp=f"{D}/feats.{sub}.scp", trans=f"{D}/{sub}.trans", tfdata=args.dirs.train.tfdata.parent / sub)
+for part in (args.dirs.train, args.dirs.dev, subset_part):
     if (part.tfdata / "tfdata.info").exists():
         continue
     part.tfdata.mkdir(parents=True, exist_ok=True)   # split_save writes into it, and does not create it
