@@ -100,6 +100,8 @@ def Train():
     start_time = datetime.now()
     num_processed = 0
     while step < 99999999:
+        if step == args.num_steps:
+            break
         start = time()
 
         uttids, x = next(iter_feature_train)
