@@ -651,6 +651,7 @@ def make_32x32_dataset(dataset, batch_size, drop_remainder=True, shuffle=True, r
     return dataset, img_shape, len_dataset
 
 
+@tf.function
 def batch_dataset(dataset,
                   batch_size,
                   drop_remainder=True,
@@ -693,6 +694,7 @@ def batch_dataset(dataset,
     return dataset
 
 
+@tf.function
 def memory_data_batch_dataset(memory_data,
                               batch_size,
                               drop_remainder=True,

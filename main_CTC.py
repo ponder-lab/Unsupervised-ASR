@@ -158,6 +158,7 @@ def Decode(save_file):
     print('PER:{:.3f}'.format(cer))
 
 
+@tf.function
 def ctc_loss(logits, len_logits, labels, len_labels):
     """
     No valid path found: It is possible that no valid path is found if the
@@ -174,6 +175,7 @@ def ctc_loss(logits, len_logits, labels, len_labels):
     return ctc_loss
 
 
+@tf.function
 def ctc_decode(logits, len_logits, beam_size=1):
     logits_timeMajor = tf.transpose(logits, [1, 0, 2])
 
@@ -197,6 +199,7 @@ def ctc_decode(logits, len_logits, beam_size=1):
     return preds
 
 
+@tf.function
 def get_logits_len(logits):
 
     return tf.reduce_sum(tf.cast((tf.reduce_max(tf.abs(logits), -1) > 0), tf.int32), -1)
@@ -245,6 +248,7 @@ def evaluate(feature, dataset, dev_size, model):
 
 
 # @tf.function(experimental_relax_shapes=True)
+@tf.function
 def train_CTC_supervised(x, labels, model, optimizer):
     with tf.GradientTape() as tape:
         logits = model(x, training=True)

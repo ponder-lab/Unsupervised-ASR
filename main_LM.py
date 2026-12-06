@@ -91,6 +91,7 @@ def train(Model):
 
 
 # @tf.function
+@tf.function
 def train_step(x, labels, model, optimizer):
     with tf.GradientTape() as tape:
         logits = model(x, training=True)
