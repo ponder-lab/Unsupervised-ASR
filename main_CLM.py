@@ -193,6 +193,7 @@ def ctc_loss(logits, len_logits, labels, len_labels):
     return ctc_loss
 
 
+@tf.function(input_signature=[tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=None, dtype=tf.int32)])
 def ctc_decode(logits, len_logits, beam_size=1):
     logits_timeMajor = tf.transpose(logits, [1, 0, 2])
 

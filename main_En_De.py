@@ -164,6 +164,7 @@ def ctc_loss(logits, len_logits, labels, len_labels):
     return ctc_loss
 
 
+@tf.function(input_signature=[tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=None, dtype=tf.int32)])
 def ctc_decode(logits, len_logits, beam_size=1):
     logits_timeMajor = tf.transpose(logits, [1, 0, 2])
 
@@ -187,6 +188,7 @@ def ctc_decode(logits, len_logits, beam_size=1):
     return preds
 
 
+@tf.function(input_signature=[tf.TensorSpec(shape=None, dtype=tf.float32)])
 def get_logits_len(logits):
 
     return tf.reduce_sum(tf.cast((tf.reduce_max(tf.abs(logits), -1) > 0), tf.int32), -1)
