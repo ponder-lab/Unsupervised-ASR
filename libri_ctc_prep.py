@@ -75,6 +75,20 @@ for kind in ("feats.{}.scp", "{}.trans", "{}.wav.scp"):
         open(out + ".tmp", "w").writelines(lines)
         os.replace(out + ".tmp", out)
 
+# main_CLM.py's unlabelled audio ("untrain") and its discriminator's text: the dev-clean utterances
+# outside the subset, the text being their transcripts in the same subword units, without utterance ids.
+unl = "dev-clean-rest"
+for kind in ("feats.{}.scp", "{}.trans"):
+    out = f"{D}/{kind.format(unl)}"
+    if not os.path.exists(out):
+        lines = open(f"{D}/{kind.format('dev-clean')}").readlines()[SUBSET:]
+        open(out + ".tmp", "w").writelines(lines)
+        os.replace(out + ".tmp", out)
+lm_text = f"{D}/{unl}.txt"
+if not os.path.exists(lm_text):
+    open(lm_text + ".tmp", "w").writelines(l.split(" ", 1)[1] for l in open(f"{D}/{unl}.trans"))
+    os.replace(lm_text + ".tmp", lm_text)
+
 steps = "dev_step: 50\ndecode_step: 50\nsave_step: 50\nnum_steps: 100\n"
 en_de = f"{D}/libri_en_de.yaml"
 if not os.path.exists(en_de):
@@ -105,6 +119,23 @@ if not os.path.exists(ctc) or f"\nnum_steps: {CTC_STEPS}\n" not in open(ctc).rea
         f"    test:\n        trans: {D}/test-clean.trans\n    type: csv\n    vocab: {D}/subword.vocab\n\n"])
     open(ctc, "w").write(dirs + rest)
 
+clm = f"{D}/libri_clm.yaml"
+if not os.path.exists(clm):
+    t = open("configs/libri/libri_resconv_gru_clm.yaml").read()
+    paths = {"train": sub, "dev": "test-clean", "test": "test-clean"}
+    for part, split in paths.items():
+        t = re.sub(rf"(\n    {part}:\n        scp: ).*", rf"\g<1>{D}/feats.{split}.scp", t)
+        t = re.sub(rf"(\n    {part}:\n        scp: .*\n        trans: ).*", rf"\g<1>{D}/{split}.trans", t)
+        t = re.sub(rf"(\n    {part}:\n        scp: .*\n        trans: .*\n        tfdata: ).*", rf"\g<1>{D}/tfdata/{split}", t)
+    t = re.sub(r"(\n    untrain:\n        scp: ).*", rf"\g<1>{D}/feats.{unl}.scp", t)
+    t = re.sub(r"(\n    untrain:\n        scp: .*\n        tfdata: ).*", rf"\g<1>{D}/tfdata/{unl}", t)
+    t = re.sub(r"(\n    lm:\n        data: ).*", rf"\g<1>{lm_text}", t)
+    t = re.sub(r"(\n    vocab: ).*", rf"\g<1>{D}/subword.vocab", t)
+    t = re.sub(r"\n    checkpoint_G: .*", "", t)   # no pretrained generator: train it from scratch
+    t = t.replace("dev_step: 600\ndecode_step: 600\nsave_step: 600\n", steps)
+    assert "/mnt/" not in t and "num_steps: 100" in t
+    open(clm, "w").write(t)
+
 sys.argv = [sys.argv[0], en_de]   # utils.arguments reads the config from sys.argv[-1]
 sys.path.insert(0, os.getcwd())
 from utils.arguments import args
@@ -112,7 +143,8 @@ from utils.dataset import ASR_align_ArkDataSet
 from utils.tools import TFData
 from utils.arguments import AttrDict
 subset_part = AttrDict(scp=f"{D}/feats.{sub}.scp", trans=f"{D}/{sub}.trans", tfdata=args.dirs.train.tfdata.parent / sub)
-for part in (args.dirs.train, args.dirs.dev, subset_part):
+rest_part = AttrDict(scp=f"{D}/feats.{unl}.scp", trans=None, tfdata=args.dirs.train.tfdata.parent / unl)
+for part in (args.dirs.train, args.dirs.dev, subset_part, rest_part):
     if (part.tfdata / "tfdata.info").exists():
         continue
     part.tfdata.mkdir(parents=True, exist_ok=True)   # split_save writes into it, and does not create it
