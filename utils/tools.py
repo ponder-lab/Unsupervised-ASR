@@ -50,7 +50,7 @@ class CustomSchedule(tf.keras.optimizers.schedules.LearningRateSchedule):
 
         self.warmup_steps = warmup_steps
 
-    @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.float32)])
+    @tf.function(reduce_retracing=True)
     def __call__(self, step):
         arg1 = tf.math.rsqrt(step)
         arg2 = step * (self.warmup_steps ** -1.5)
@@ -129,7 +129,7 @@ class TFData:
 
         raw_dataset = tf.data.TFRecordDataset(list_filenames)
 
-        @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.string)])
+        @tf.function(reduce_retracing=True)
         def _parse_function(example_proto):
             sample = tf.io.parse_single_example(
                 example_proto,
@@ -533,7 +533,7 @@ def get_predicts(P_output):
 
     return res
 
-@tf.function(input_signature=[tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None), dtype=tf.int32)])
+@tf.function(reduce_retracing=True)
 def compute_ppl(logits, labels):
     loss = tf.nn.sparse_softmax_cross_entropy_with_logits(labels, logits)
     mask = tf.cast(labels > 0, dtype=tf.float32)

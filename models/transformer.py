@@ -419,7 +419,7 @@ def positional_encoding(d_model, position=10000):
     return tf.cast(pos_encoding, dtype=tf.float32)
 
 
-@tf.function(input_signature=[tf.TensorSpec(shape=(None, None, None), dtype=tf.float32)])
+@tf.function(reduce_retracing=True)
 def add_timing_signal_1d(x, min_timescale=1.0, max_timescale=1.0e4):
 
     length = tf.shape(x)[1]
@@ -439,7 +439,7 @@ def add_timing_signal_1d(x, min_timescale=1.0, max_timescale=1.0e4):
     return x + signal
 
 
-@tf.function(input_signature=[tf.TensorSpec(shape=None, dtype=tf.bool)])
+@tf.function(reduce_retracing=True)
 def attention_bias_ignore_padding(memory_padding):
     """Create an bias tensor to be added to attention logits.
 

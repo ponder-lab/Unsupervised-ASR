@@ -85,7 +85,7 @@ class TFData:
 
         raw_dataset = tf.data.TFRecordDataset(list_filenames)
 
-        @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.string)])
+        @tf.function(reduce_retracing=True)
         def _parse_function(example_proto):
             sample = tf.io.parse_single_example(
                 example_proto,
