@@ -4,6 +4,8 @@ from time import time
 import os
 import tensorflow as tf
 import numpy as np
+from scripts.utils import write_csv
+import timeit
 
 from utils.arguments import args
 # from utils.dataset import PTB_LMDataSet as LMDataSet
@@ -62,6 +64,9 @@ def train(Model):
     num_processed = 0
     progress = 0
 
+    # Timed: the training loop, less its checkpoint saves.
+    timer_start = timeit.default_timer()
+    skipped_time = 0
     for global_step, batch in enumerate(tfdata_train):
         if global_step == args.num_steps:
             break
@@ -85,8 +90,13 @@ def train(Model):
         # if global_step % args.decode_step == 0:
         #     decode(model)
         if global_step % args.save_step == 0:
+            io_time = timeit.default_timer()
             ckpt_manager.save()
+            skipped_time += timeit.default_timer() - io_time
 
+    elapsed = timeit.default_timer() - timer_start - skipped_time
+    # Epochs are the training steps run; the loss is the last step's.
+    write_csv(__file__, global_step, loss=float(loss), time=elapsed)
     print('training duration: {:.2f}h'.format((datetime.now()-start_time).total_seconds()/3600))
 
 

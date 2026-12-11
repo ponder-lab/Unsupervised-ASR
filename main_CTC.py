@@ -7,6 +7,8 @@ import sys
 os.environ['TF_CPP_MIN_LOG_LEVEL']='3'
 import tensorflow as tf
 import numpy as np
+from scripts.utils import write_csv
+import timeit
 from tqdm import tqdm
 
 from utils.tools import TFData
@@ -99,6 +101,9 @@ def Train():
 
     start_time = datetime.now()
     num_processed = 0
+    # Timed: the training loop, less its summary writes and checkpoint saves.
+    timer_start = timeit.default_timer()
+    skipped_time = 0
     while step < 99999999:
         if step == args.num_steps:
             break
@@ -114,20 +119,29 @@ def Train():
         if step % 10 == 0:
             print('loss: {:.3f}\tbatch: {}\tused: {:.3f}\t {:.3f}% step: {}'.format(
                    loss_supervise, x.shape, time()-start, progress*100, step))
+            io_time = timeit.default_timer()
             with writer.as_default():
                 tf.summary.scalar("costs/loss_supervise", loss_supervise, step=step)
+            skipped_time += timeit.default_timer() - io_time
         if step % args.dev_step == 0:
             cer = evaluate(feature_dev, dataset_dev, args.data.dev_size, model)
+            io_time = timeit.default_timer()
             with writer.as_default():
                 tf.summary.scalar("performance/cer", cer, step=step)
+            skipped_time += timeit.default_timer() - io_time
         if step % args.decode_step == 0:
             monitor(dataset_dev[0], model)
         if step % args.save_step == 0:
+            io_time = timeit.default_timer()
             save_path = ckpt_manager.save(step)
             print('save model {}'.format(save_path))
+            skipped_time += timeit.default_timer() - io_time
 
         step += 1
 
+    elapsed = timeit.default_timer() - timer_start - skipped_time
+    # Epochs are the training steps run; the loss is the last step's CTC loss.
+    write_csv(__file__, step, loss=float(loss_supervise), time=elapsed)
     print('training duration: {:.2f}h'.format((datetime.now()-start_time).total_seconds()/3600))
 
 
