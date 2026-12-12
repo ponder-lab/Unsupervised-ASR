@@ -94,9 +94,10 @@ def train(Model):
             ckpt_manager.save()
             skipped_time += timeit.default_timer() - io_time
 
+    last_loss = float(loss)  # waits for the last step's work before the timer is read
     elapsed = timeit.default_timer() - timer_start - skipped_time
     # Epochs are the training steps run; the loss is the last step's.
-    write_csv(__file__, global_step, loss=float(loss), time=elapsed)
+    write_csv(__file__, global_step, loss=last_loss, time=elapsed)
     print('training duration: {:.2f}h'.format((datetime.now()-start_time).total_seconds()/3600))
 
 

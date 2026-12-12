@@ -111,6 +111,7 @@ def Train():
     start_time = datetime.now()
     num_processed = 0
     # Timed: the training loop, less its summary writes and checkpoint saves.
+    first_step = step  # a restored checkpoint starts the count past 0
     timer_start = timeit.default_timer()
     skipped_time = 0
     while step < 99999999:
@@ -156,9 +157,10 @@ def Train():
 
         step += 1
 
+    last_loss = float(loss_supervise)  # waits for the last step's work before the timer is read
     elapsed = timeit.default_timer() - timer_start - skipped_time
     # Epochs are the training steps run; the loss is the last step's supervised CTC loss.
-    write_csv(__file__, step, loss=float(loss_supervise), time=elapsed)
+    write_csv(__file__, step - first_step, loss=last_loss, time=elapsed)
     print('training duration: {:.2f}h'.format((datetime.now()-start_time).total_seconds()/3600))
 
 
