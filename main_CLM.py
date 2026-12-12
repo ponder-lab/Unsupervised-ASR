@@ -6,6 +6,8 @@ import os
 os.environ['TF_CPP_MIN_LOG_LEVEL']='3'
 import tensorflow as tf
 import numpy as np
+from scripts.utils import write_csv
+import timeit
 
 from utils.tools import TFData, batch_cer, gradient_penalty, pad_to, ctc_shrink, get_tensor_len
 from utils.arguments import args
@@ -108,6 +110,10 @@ def Train():
 
     start_time = datetime.now()
     num_processed = 0
+    # Timed: the training loop, less its summary writes and checkpoint saves.
+    first_step = step  # a restored checkpoint starts the count past 0
+    timer_start = timeit.default_timer()
+    skipped_time = 0
     while step < 99999999:
         if step == args.num_steps:
             break
@@ -131,20 +137,30 @@ def Train():
         if step % 10 == 0:
             print('loss_supervise: {:.3f}\tloss_G: {:.3f}\tloss_D: {:.3f}\tbatch: {}\tused: {:.3f}\t {:.3f}% step: {}'.format(
                    loss_supervise, loss_G, loss_D, un_x.shape, time()-start, progress*100, step))
+            io_time = timeit.default_timer()
             with writer.as_default():
                 tf.summary.scalar("costs/loss_supervise", loss_supervise, step=step)
+            skipped_time += timeit.default_timer() - io_time
         if step % args.dev_step == args.dev_step-1:
             cer = evaluate(feature_dev, dataset_dev, args.data.dev_size, encoder, decoder)
+            io_time = timeit.default_timer()
             with writer.as_default():
                 tf.summary.scalar("performance/cer", cer, step=step)
+            skipped_time += timeit.default_timer() - io_time
         if step % args.decode_step == 0:
             monitor(dataset_dev[0], encoder, decoder)
         if step % args.save_step == 0:
+            io_time = timeit.default_timer()
             save_path = ckpt_manager.save(step)
             print('save model {}'.format(save_path))
+            skipped_time += timeit.default_timer() - io_time
 
         step += 1
 
+    last_loss = float(loss_supervise)  # waits for the last step's work before the timer is read
+    elapsed = timeit.default_timer() - timer_start - skipped_time
+    # Epochs are the training steps run; the loss is the last step's supervised CTC loss.
+    write_csv(__file__, step - first_step, loss=last_loss, time=elapsed)
     print('training duration: {:.2f}h'.format((datetime.now()-start_time).total_seconds()/3600))
 
 
