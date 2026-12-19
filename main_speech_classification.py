@@ -85,6 +85,7 @@ class TFData:
 
         raw_dataset = tf.data.TFRecordDataset(list_filenames)
 
+        @tf.function
         def _parse_function(example_proto):
             sample = tf.io.parse_single_example(
                 example_proto,

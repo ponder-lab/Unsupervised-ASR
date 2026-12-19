@@ -139,6 +139,7 @@ def PhoneClassifier(args, dim_input=None):
 
 
 # @tf.function
+@tf.function
 def CIF(x, alphas, threshold, log=False):
     """
     fires: b x t  (fire in place > thresdhold)

@@ -83,6 +83,7 @@ class Encoder(tf.keras.layers.Layer):
 
         self.dropout = tf.keras.layers.Dropout(rate)
 
+    @tf.function
     def call(self, x, training):
 
         len_x = get_tensor_len(x)
@@ -118,6 +119,7 @@ class Decoder(tf.keras.layers.Layer):
                            for _ in range(num_layers)]
         self.dropout = tf.keras.layers.Dropout(rate)
 
+    @tf.function
     def call(self, dec_input, enc_output, cache, training):
         seq_len = tf.shape(dec_input)[1]
         len_encoded = get_tensor_len(enc_output)
@@ -159,6 +161,7 @@ class Decoder_s1(tf.keras.layers.Layer):
                            for _ in range(num_layers)]
         self.dropout = tf.keras.layers.Dropout(rate)
 
+    @tf.function
     def call(self, dec_input, enc_output, training):
         len_encoded = get_tensor_len(enc_output)
         encoder_padding = tf.equal(tf.sequence_mask(len_encoded), False) # bool tensor
@@ -190,6 +193,7 @@ class EncoderLayer(tf.keras.layers.Layer):
         self.dropout1 = Dropout(rate)
         self.dropout2 = Dropout(rate)
 
+    @tf.function
     def call(self, x, training, mask):
 
         attn_output = self.mha(x, x, x, mask)  # (batch_size, input_seq_len, d_model)
@@ -220,6 +224,7 @@ class DecoderLayer(tf.keras.layers.Layer):
         self.dropout2 = Dropout(rate)
         self.dropout3 = Dropout(rate)
 
+    @tf.function
     def call(self, x, enc_output, training, look_ahead_mask, padding_mask):
         # enc_output.shape == (batch_size, input_seq_len, d_model)
 
@@ -320,6 +325,7 @@ class MultiHeadAttention(tf.keras.layers.Layer):
         x = tf.reshape(x, (batch_size, -1, self.num_heads, self.depth))
         return tf.transpose(x, perm=[0, 2, 1, 3])
 
+    @tf.function
     def call(self, v, k, q, mask):
         batch_size = tf.shape(q)[0]
 
@@ -353,6 +359,7 @@ def point_wise_feed_forward_network(d_model, dff):
     ])
 
 
+@tf.function
 def scaled_dot_product_attention(q, k, v, mask):
     """Calculate the attention weights.
     q, k, v must have matching leading dimensions.
@@ -412,6 +419,7 @@ def positional_encoding(d_model, position=10000):
     return tf.cast(pos_encoding, dtype=tf.float32)
 
 
+@tf.function
 def add_timing_signal_1d(x, min_timescale=1.0, max_timescale=1.0e4):
 
     length = tf.shape(x)[1]
@@ -431,6 +439,7 @@ def add_timing_signal_1d(x, min_timescale=1.0, max_timescale=1.0e4):
     return x + signal
 
 
+@tf.function
 def attention_bias_ignore_padding(memory_padding):
     """Create an bias tensor to be added to attention logits.
 
