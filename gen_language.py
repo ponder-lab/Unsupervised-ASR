@@ -102,7 +102,9 @@ def train_D(text, charmap, G, D, params_D):
     return disc_cost, gp
 
 
+@tf.function
 def gradient_penalty(f, real, fake):
+    @tf.function
     def _interpolate(a, b):
         shape = [tf.shape(a)[0]] + [1] * (a.shape.ndims - 1)
         alpha = tf.random.uniform(shape=shape, minval=0., maxval=1.)

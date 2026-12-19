@@ -50,6 +50,7 @@ class CustomSchedule(tf.keras.optimizers.schedules.LearningRateSchedule):
 
         self.warmup_steps = warmup_steps
 
+    @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.float32)])
     def __call__(self, step):
         arg1 = tf.math.rsqrt(step)
         arg2 = step * (self.warmup_steps ** -1.5)
@@ -128,6 +129,7 @@ class TFData:
 
         raw_dataset = tf.data.TFRecordDataset(list_filenames)
 
+        @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.string)])
         def _parse_function(example_proto):
             sample = tf.io.parse_single_example(
                 example_proto,
@@ -203,6 +205,7 @@ def build_optimizer(args, lr=0.5, type='adam'):
     return optimizer
 
 
+@tf.function
 def sampleFrames(align):
     """
     align:
@@ -390,7 +393,9 @@ def get_preds_ngram(preds, len_preds, n):
     return ngrams
 
 
+@tf.function
 def gradient_penalty(D, real, fake, mask_real=None, mask_fake=None):
+    @tf.function
     def _interpolate(a, b):
         shape = [tf.shape(a)[0]] + [1] * (a.shape.ndims - 1)
         alpha = tf.random.uniform(shape=shape, minval=0., maxval=1.)
@@ -416,6 +421,7 @@ def gradient_penalty(D, real, fake, mask_real=None, mask_fake=None):
     return gp
 
 
+@tf.function
 def frames_constrain_loss(logits, align):
     align += 1 # align means the new phone start time step
     end_time = tf.reduce_max(align, -1)
@@ -504,6 +510,7 @@ def str_md5(string):
     return encryption.hexdigest()
 
 
+@tf.function
 def align_accuracy(preds, labels):
     mask = tf.cast(labels > 0, dtype=tf.float32)
 
@@ -519,12 +526,14 @@ def align_accuracy(preds, labels):
     return acc
 
 
+@tf.function
 def get_predicts(P_output):
     musk = tf.cast(tf.reduce_sum(tf.abs(P_output), -1) > 0, tf.float32)
     res = tf.argmax(P_output * musk[:, :, None], axis=-1, output_type=tf.int32)
 
     return res
 
+@tf.function(input_signature=[tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None), dtype=tf.int32)])
 def compute_ppl(logits, labels):
     loss = tf.nn.sparse_softmax_cross_entropy_with_logits(labels, logits)
     mask = tf.cast(labels > 0, dtype=tf.float32)
@@ -556,6 +565,7 @@ def CE_loss(logits, labels, vocab_size, confidence=0.9):
 
     return loss
 
+@tf.function
 def ctc_loss(logits, len_logits, labels, len_labels):
     """
     No valid path found: It is possible that no valid path is found if the
@@ -946,6 +956,7 @@ class ArkReader(object):
         return utt_mat
 
 
+@tf.function
 def list_pad(list_t):
     list_len = [len(t) for t in list_t]
     max_len = max(list_len)
@@ -956,6 +967,7 @@ def list_pad(list_t):
     return tf.stack(list_paded)
 
 
+@tf.function
 def process_raw_feature(features, args):
 
     left_num = args.data.left_context
