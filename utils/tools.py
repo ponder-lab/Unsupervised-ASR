@@ -510,7 +510,7 @@ def str_md5(string):
     return encryption.hexdigest()
 
 
-@tf.function
+@tf.function(input_signature=[tf.TensorSpec(shape=None, dtype=tf.float32), tf.TensorSpec(shape=None, dtype=tf.int32)])
 def align_accuracy(preds, labels):
     mask = tf.cast(labels > 0, dtype=tf.float32)
 

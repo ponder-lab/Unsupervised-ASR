@@ -174,7 +174,7 @@ def Decode(save_file):
     print('PER:{:.3f}'.format(cer))
 
 
-@tf.function
+@tf.function(input_signature=[tf.TensorSpec(shape=None, dtype=tf.float32), tf.TensorSpec(shape=None, dtype=tf.int32), tf.TensorSpec(shape=None, dtype=tf.int32), tf.TensorSpec(shape=(None,), dtype=tf.int32)])
 def ctc_loss(logits, len_logits, labels, len_labels):
     """
     No valid path found: It is possible that no valid path is found if the
