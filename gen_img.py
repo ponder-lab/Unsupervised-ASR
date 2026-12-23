@@ -147,6 +147,7 @@ def train_G(G, D, opti_G):
     return gen_cost
 
 
+@tf.function
 def train_D(real_inputs, G, D, opti_D):
     """
     """
@@ -169,7 +170,9 @@ def train_D(real_inputs, G, D, opti_D):
     return disc_cost, gp
 
 
+@tf.function
 def gradient_penalty(f, real, fake):
+    @tf.function
     def _interpolate(a, b):
         shape = [tf.shape(a)[0]] + [1] * (a.shape.ndims - 1)
         alpha = tf.random.uniform(shape=shape, minval=0., maxval=1.)

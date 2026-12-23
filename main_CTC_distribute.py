@@ -151,6 +151,7 @@ def ctc_loss(logits, len_logits, labels, len_labels):
     return ctc_loss
 
 
+@tf.function
 def ctc_decode(logits, len_logits, beam_size=1):
     logits_timeMajor = tf.transpose(logits, [1, 0, 2])
 
