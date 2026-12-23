@@ -510,7 +510,7 @@ def str_md5(string):
     return encryption.hexdigest()
 
 
-@tf.function
+@tf.function(reduce_retracing=True)
 def align_accuracy(preds, labels):
     mask = tf.cast(labels > 0, dtype=tf.float32)
 

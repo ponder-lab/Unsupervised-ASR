@@ -174,7 +174,7 @@ def Decode(save_file):
     print('PER:{:.3f}'.format(cer))
 
 
-@tf.function
+@tf.function(reduce_retracing=True)
 def ctc_loss(logits, len_logits, labels, len_labels):
     """
     No valid path found: It is possible that no valid path is found if the
